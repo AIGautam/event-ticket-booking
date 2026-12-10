@@ -1,5 +1,7 @@
 import express from 'express';
+import { authRouter, requireAuth } from './auth.js';
 import type { Db } from './db.js';
+import { errorHandler, HttpError } from './errors.js';
 
 export interface AppDeps {
   db: Db;
@@ -7,11 +9,16 @@ export interface AppDeps {
   now?: () => Date;
 }
 
-export function createApp(_deps: AppDeps) {
+export function createApp({ db, jwtSecret }: AppDeps) {
   const app = express();
+  app.disable('x-powered-by');
   app.use(express.json({ limit: '20kb' }));
-  app.use('/api', (_req, res) => {
-    res.status(404).json({ error: { message: 'Not found' } });
+
+  app.use('/api/auth', authRouter(db, jwtSecret));
+  app.use(['/api/events', '/api/bookings'], requireAuth(db, jwtSecret));
+  app.use('/api', () => {
+    throw new HttpError(404, 'Not found');
   });
+  app.use(errorHandler);
   return app;
 }
