@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireAdmin } from './auth.js';
 import { transaction, type Db } from './db.js';
 import { HttpError, parse } from './errors.js';
+import { searchEvents } from './search.js';
 
 export const MAX_SEATS = 1_000_000;
 const MAX_PRICE_MINOR = 1_000_000_000;
@@ -64,10 +65,11 @@ export function eventsRouter(db: Db, now: () => Date) {
   const router = Router();
 
   router.get('/', (_req, res) => {
-    const events = db
-      .prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE deleted_at IS NULL AND starts_at > ? ORDER BY starts_at, id`)
-      .all(now().toISOString());
-    res.json({ events });
+    res.json({ events: searchEvents(db, {}, now()) });
+  });
+
+  router.get('/search', (req, res) => {
+    res.json({ events: searchEvents(db, req.query, now()) });
   });
 
   router.post('/', requireAdmin, (req, res) => {
