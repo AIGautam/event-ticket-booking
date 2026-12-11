@@ -3,7 +3,19 @@
   "version": "1.0.0",
   "description": "Event Ticket Booking System",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "setup": "node scripts/setup.mjs",
+    "dev": "concurrently -k -n api,web \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "tsx watch server/index.ts",
+    "dev:web": "vite",
+    "migrate": "tsx scripts/migrate.ts",
+    "seed": "tsx scripts/seed.ts",
+    "create-admin": "tsx scripts/create-admin.ts",
+    "typecheck": "tsc -p . && tsc -p web",
+    "build": "npm run typecheck && node scripts/clean.mjs && tsc -p tsconfig.build.json && vite build",
+    "start": "node dist/server/index.js",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "npm run build && playwright test"
   },
   "dependencies": {
     "express": "^5.2.0",
