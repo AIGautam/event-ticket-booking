@@ -94,11 +94,17 @@ export function eventsRouter(db: Db, now: () => Date) {
     res.json({ event: findEvent(db, id) });
   });
 
+  // Soft delete keeps booking history. Bookings for an event that has not started are cancelled with it.
   router.delete('/:id', requireAdmin, (req, res) => {
     const id = parse(idSchema, req.params.id);
     transaction(db, () => {
-      findEvent(db, id);
-      db.prepare('UPDATE events SET deleted_at = ? WHERE id = ?').run(now().toISOString(), id);
+      const { startsAt } = findEvent(db, id);
+      const at = now().toISOString();
+      db.prepare('UPDATE events SET deleted_at = ? WHERE id = ?').run(at, id);
+      if (startsAt > at) {
+        db.prepare("UPDATE bookings SET status = 'cancelled', cancelled_at = ? WHERE event_id = ? AND status = 'confirmed'")
+          .run(at, id);
+      }
     });
     res.status(204).end();
   });
