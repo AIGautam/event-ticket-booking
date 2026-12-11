@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { requireAdmin } from './auth.js';
 import { bookTickets } from './bookings.js';
 import { transaction, type Db } from './db.js';
-import { HttpError, parse } from './errors.js';
+import { HttpError, idSchema, parse } from './errors.js';
+import { EVENT_COLUMNS, findEvent } from './event-store.js';
 import { searchEvents } from './search.js';
 
 export const MAX_SEATS = 1_000_000;
@@ -28,16 +29,6 @@ export const createEventSchema = detailsSchema.extend({
 });
 const bookSchema = z.strictObject({ tickets: z.number().int().min(1).max(MAX_SEATS) });
 const addSeatsSchema = z.strictObject({ seats: z.number().int().min(1).max(MAX_SEATS) });
-export const idSchema = z.coerce.number().int().positive();
-
-export const EVENT_COLUMNS = `id, code, name, venue, category, starts_at AS startsAt,
-  price_minor AS priceMinor, available_seats AS availableSeats`;
-
-export function findEvent(db: Db, id: number) {
-  const event = db.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE id = ? AND deleted_at IS NULL`).get(id);
-  if (!event) throw new HttpError(404, 'Event not found');
-  return event as { id: number; startsAt: string; priceMinor: number; availableSeats: number };
-}
 
 function rejectDuplicateCode<T>(work: () => T): T {
   try {

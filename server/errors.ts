@@ -15,6 +15,8 @@ export function parse<T extends z.ZodType>(schema: T, input: unknown): z.output<
   throw Object.assign(new HttpError(400, summary), { details });
 }
 
+export const idSchema = z.coerce.number().int().positive();
+
 export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   // body-parser errors (bad JSON, payload too large) carry their own 4xx status.
   const status = error instanceof HttpError ? error.status : Number(error?.status) || 500;

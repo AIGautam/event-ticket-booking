@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { transaction, type Db } from './db.js';
-import { HttpError, parse } from './errors.js';
-import { findEvent, idSchema } from './events.js';
+import { HttpError, idSchema, parse } from './errors.js';
+import { findEvent } from './event-store.js';
 
 const BOOKING_COLUMNS = `id, user_id AS userId, event_id AS eventId, tickets, unit_price_minor AS unitPriceMinor,
   total_price_minor AS totalPriceMinor, status, booked_at AS bookedAt, cancelled_at AS cancelledAt`;

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Db } from './db.js';
 import { parse } from './errors.js';
-import { EVENT_COLUMNS } from './events.js';
+import { EVENT_COLUMNS } from './event-store.js';
 
 // Empty strings come from blank form fields and mean "no filter".
 const optional = <T extends z.ZodType>(schema: T) => z.preprocess((v) => (v === '' ? undefined : v), schema.optional());
