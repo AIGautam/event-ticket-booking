@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAdmin } from './auth.js';
+import { bookTickets } from './bookings.js';
 import { transaction, type Db } from './db.js';
 import { HttpError, parse } from './errors.js';
 import { searchEvents } from './search.js';
@@ -25,6 +26,7 @@ const detailsSchema = z.strictObject({
 export const createEventSchema = detailsSchema.extend({
   availableSeats: z.number().int().min(0).max(MAX_SEATS),
 });
+const bookSchema = z.strictObject({ tickets: z.number().int().min(1).max(MAX_SEATS) });
 const addSeatsSchema = z.strictObject({ seats: z.number().int().min(1).max(MAX_SEATS) });
 export const idSchema = z.coerce.number().int().positive();
 
@@ -99,6 +101,12 @@ export function eventsRouter(db: Db, now: () => Date) {
       db.prepare('UPDATE events SET deleted_at = ? WHERE id = ?').run(now().toISOString(), id);
     });
     res.status(204).end();
+  });
+
+  router.post('/:id/book', (req, res) => {
+    const id = parse(idSchema, req.params.id);
+    const { tickets } = parse(bookSchema, req.body);
+    res.status(201).json({ booking: bookTickets(db, res.locals.user.id, id, tickets, now()) });
   });
 
   router.post('/:id/add-seats', requireAdmin, (req, res) => {
